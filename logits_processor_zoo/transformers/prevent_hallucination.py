@@ -26,8 +26,8 @@ class PreventHallucinationLogitsProcessor(BaseLogitsProcessor):
     A logits processor that mitigates hallucinated model outputs by enforcing a predefined fallback phrase
     when token confidence falls below a specified threshold.
 
-    This processor monitors token probabilities during generation. If the model produces a number of
-    low-confidence tokens (below `minp`) exceeding `tolerate`, it begins injecting a fallback phrase
+    This processor monitors token probabilities during generation. If the number of consecutive
+    low-confidence tokens (max probability below `minp`) exceeds `tolerate`, it begins injecting a fallback phrase
     token-by-token to gracefully indicate uncertainty.
 
     Parameters
@@ -64,6 +64,8 @@ class PreventHallucinationLogitsProcessor(BaseLogitsProcessor):
             it = self.iterators[i].item()
             if scores[i].softmax(dim=-1).amax() < self.minp:
                 self.minp_count[i] += 1
+            else:
+                self.minp_count[i] = 0
 
             if self.minp_count[i] > self.tolerate and it == 0:
                 scores[i] = enforce_tokens(scores[i], [self.phrase_tokens[it]])
